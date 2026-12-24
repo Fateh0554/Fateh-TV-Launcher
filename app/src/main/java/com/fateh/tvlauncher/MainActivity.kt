@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.pm.ApplicationInfo
 import android.content.SharedPreferences
 import android.graphics.*
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -21,392 +22,318 @@ import kotlin.random.Random
 class MainActivity : Activity() {
     private lateinit var prefs: SharedPreferences
     private lateinit var root: FrameLayout
-    private lateinit var clock: TextView
-    private lateinit var date: TextView
     private lateinit var content: LinearLayout
     private lateinit var favoritesRow: LinearLayout
     private lateinit var appsGrid: GridLayout
+    private lateinit var homeClock: TextView
+    private lateinit var starField: StarFieldView
     private var showingHome = false
     private var showingAll = false
     private var apps: List<ApplicationInfo> = emptyList()
     private val handler = Handler(Looper.getMainLooper())
     private val tick = object : Runnable {
         override fun run() {
-            val now = Date()
-            if (::clock.isInitialized) {
-                clock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
-                date.text = SimpleDateFormat("EEEE، d MMMM", Locale("ar")).format(now)
-            }
-            if (::homeClock.isInitialized && showingHome) {
-                homeClock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
-            }
+            if (::homeClock.isInitialized && showingHome)
+                homeClock.text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
             handler.postDelayed(this, 1000)
         }
     }
-    private lateinit var homeClock: TextView
-    private lateinit var starField: StarFieldView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.decorView.systemUiVisibility = (View.SYSTEM_UI_FLAG_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         prefs = getSharedPreferences("fateh_launcher", MODE_PRIVATE)
         apps = loadApps()
-        buildBase()
+        root = FrameLayout(this).apply { isFocusableInTouchMode = true }
+        starField = StarFieldView(this)
+        root.addView(starField, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
         showStandby()
         handler.post(tick)
     }
 
-    override fun onDestroy() {
-        handler.removeCallbacks(tick)
-        super.onDestroy()
-    }
-
-    private fun buildBase() {
-        root = FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
-            isFocusableInTouchMode = true
-        }
-        setContentView(root)
-        starField = StarFieldView(this)
-        root.addView(starField, FrameLayout.LayoutParams(-1, -1))
-        content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(42), dp(22), dp(42), dp(24))
-        }
-        root.addView(content, FrameLayout.LayoutParams(-1, -1))
-    }
+    override fun onDestroy() { handler.removeCallbacks(tick); super.onDestroy() }
 
     private fun showStandby() {
-        showingHome = false
-        showingAll = false
-        root.removeView(content)
-        content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+        showingHome = false; showingAll = false
+        root.removeView(contentOrNull())
+        val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        val time = TextView(this).apply {
+            text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            textSize = 58f; typeface = Typeface.create("sans-serif-thin", 0)
+            letterSpacing = .08f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
         }
-        root.addView(content, FrameLayout.LayoutParams(-1, -1))
-        content.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
-        clock = TextView(this).apply {
-            textSize = 42f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-            letterSpacing = .04f
+        val date = TextView(this).apply {
+            text = SimpleDateFormat("EEEE، d MMMM", Locale("ar")).format(Date())
+            textSize = 16f; gravity = Gravity.CENTER; setTextColor(0xff9eacc8)
         }
-        date = TextView(this).apply {
-            textSize = 14f
-            setTextColor(Color.rgb(155, 165, 185))
-            gravity = Gravity.CENTER
-        }
-        content.addView(clock)
-        content.addView(date)
+        panel.addView(time); panel.addView(date)
         val hint = TextView(this).apply {
-            text = "✦"
-            textSize = 12f
-            setTextColor(Color.rgb(130, 150, 190))
-            gravity = Gravity.CENTER
-            setPadding(0, dp(22), 0, 0)
+            text = "F A T E H   T V     •     اضغط أي زر للبدء"
+            textSize = 12f; letterSpacing = .08f; gravity = Gravity.CENTER
+            setTextColor(0xff8da8d8); setPadding(0, dp(34), 0, 0)
         }
-        content.addView(hint)
-        content.addView(View(this), LinearLayout.LayoutParams(1, 0, 1f))
-        content.alpha = 1f
+        panel.addView(hint)
+        content = panel
+        root.addView(content, FrameLayout.LayoutParams(-1, -1))
         root.requestFocus()
     }
 
+    private fun contentOrNull(): View? = if (::content.isInitialized) content else null
+
     private fun showHome(all: Boolean = false) {
-        showingHome = true
-        showingAll = all
-        root.removeView(content)
+        showingHome = true; showingAll = all
+        contentOrNull()?.let { root.removeView(it) }
         content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(44), dp(22), dp(44), dp(22))
+            setPadding(dp(54), dp(24), dp(54), dp(22))
         }
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
-        val top = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+        buildHeader()
+        if (!all) buildHero()
+        val title = TextView(this).apply {
+            text = if (all) "التطبيقات" else "تطبيقاتك المفضلة"
+            textSize = 23f; typeface = Typeface.create("sans-serif-medium", 0)
+            setTextColor(Color.WHITE); setPadding(0, dp(14), 0, dp(10))
         }
-        val settings = makeTextButton("⚙  الإعدادات", 17)
-        settings.setOnClickListener { showSettings() }
-        top.addView(settings, LinearLayout.LayoutParams(0, dp(48), 1f))
-        val brand = TextView(this).apply {
-            text = "FATEH TV"
-            textSize = 15f
-            letterSpacing = .18f
-            setTextColor(Color.rgb(175, 195, 235))
-            gravity = Gravity.CENTER
-        }
-        top.addView(brand, LinearLayout.LayoutParams(0, dp(48), 1f))
-        homeClock = TextView(this).apply {
-            text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-            textSize = 25f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
-        }
-        top.addView(homeClock, LinearLayout.LayoutParams(0, dp(48), 1f))
-        content.addView(top)
-
-        val heading = TextView(this).apply {
-            text = if (all) "كل التطبيقات" else "المفضلة"
-            textSize = 27f
-            setTextColor(Color.WHITE)
-            setPadding(0, dp(22), 0, dp(14))
-        }
-        content.addView(heading)
-
+        content.addView(title)
         favoritesRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         }
-        content.addView(favoritesRow, LinearLayout.LayoutParams(-1, dp(126)))
-        val allButton = makeTextButton(if (all) "↑  رجوع للمفضلة" else "⌄  كل التطبيقات", 17)
+        val favScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false; addView(favoritesRow)
+        }
+        content.addView(favScroll, LinearLayout.LayoutParams(-1, dp(154)))
+        val actions = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; orientation = LinearLayout.HORIZONTAL }
+        val allButton = actionButton(if (all) "⌂  الرئيسية" else "⌄  عرض كل التطبيقات")
         allButton.setOnClickListener { showHome(!all) }
-        allButton.setOnKeyListener { _, key, event ->
-            if (event.action == KeyEvent.ACTION_DOWN && key == KeyEvent.KEYCODE_DPAD_DOWN && !all) {
-                showHome(true)
-                true
-            } else false
+        actions.addView(allButton, LinearLayout.LayoutParams(-2, dp(44)))
+        val hint = TextView(this).apply {
+            text = "  اضغط مطولاً على التطبيق لإضافته أو إزالته من المفضلة"
+            textSize = 12f; setTextColor(0xff91a0bd)
         }
-        allButton.setPadding(dp(18), 0, dp(18), 0)
-        content.addView(allButton, LinearLayout.LayoutParams(-2, dp(52)))
-
+        actions.addView(hint)
+        content.addView(actions)
         appsGrid = GridLayout(this).apply {
-            columnCount = 6
-            rowCount = GridLayout.UNDEFINED
-            useDefaultMargins = true
-            visibility = if (all) View.VISIBLE else View.GONE
+            columnCount = 6; visibility = if (all) View.VISIBLE else View.GONE
         }
-        val scroll = ScrollView(this).apply {
-            isFocusable = false
-            addView(appsGrid)
-        }
-        content.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        val gridScroll = ScrollView(this).apply { isFocusable = false; addView(appsGrid) }
+        content.addView(gridScroll, LinearLayout.LayoutParams(-1, 0, 1f))
         renderApps(all)
-        applyEntryAnimation(content)
+        animateIn(content)
         if (all) appsGrid.getChildAt(0)?.requestFocus() else favoritesRow.getChildAt(0)?.requestFocus()
     }
 
+    private fun buildHeader() {
+        val bar = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        val logo = TextView(this).apply {
+            text = "✦  FATEH TV"; textSize = 19f; letterSpacing = .08f
+            typeface = Typeface.create("sans-serif-medium", 0); setTextColor(Color.WHITE)
+        }
+        bar.addView(logo, LinearLayout.LayoutParams(0, dp(44), 1.4f))
+        val status = TextView(this).apply {
+            text = "الرئيسية     •     الأفلام والتطبيقات"
+            textSize = 13f; gravity = Gravity.CENTER; setTextColor(0xffaab8d2)
+        }
+        bar.addView(status, LinearLayout.LayoutParams(0, dp(44), 2f))
+        val settings = actionButton("⚙")
+        settings.setOnClickListener { showSettings() }
+        bar.addView(settings, LinearLayout.LayoutParams(dp(48), dp(44)))
+        homeClock = TextView(this).apply {
+            text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+            textSize = 22f; gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+            setTextColor(Color.WHITE); setPadding(dp(22), 0, 0, 0)
+        }
+        bar.addView(homeClock, LinearLayout.LayoutParams(dp(90), dp(44)))
+        content.addView(bar)
+    }
+
+    private fun buildHero() {
+        val hero = FrameLayout(this).apply {
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xff263d68.toInt(), 0xff111d38.toInt(), 0xff101326.toInt())).apply { cornerRadius = dp(26).toFloat() }
+            setPadding(dp(30), dp(20), dp(30), dp(20))
+        }
+        val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+        val eyebrow = TextView(this).apply {
+            text = "مساحتك الترفيهية"; textSize = 13f; setTextColor(0xffb9c9ee)
+        }
+        val headline = TextView(this).apply {
+            text = "كل ما تحب… في مكان واحد"; textSize = 29f
+            typeface = Typeface.create("sans-serif-medium", 0); setTextColor(Color.WHITE)
+            setPadding(0, dp(7), 0, dp(5))
+        }
+        val sub = TextView(this).apply {
+            text = "اختر تطبيقاً للانطلاق واستمتع بتجربة مشاهدة أجمل"
+            textSize = 14f; setTextColor(0xffc1cbe0)
+        }
+        text.addView(eyebrow); text.addView(headline); text.addView(sub)
+        hero.addView(text, FrameLayout.LayoutParams(-1, -1))
+        val lp = LinearLayout.LayoutParams(-1, dp(154)); lp.setMargins(0, dp(16), 0, dp(3))
+        content.addView(hero, lp)
+    }
+
     private fun renderApps(all: Boolean) {
-        favoritesRow.removeAllViews()
-        appsGrid.removeAllViews()
-        val favSet = prefs.getStringSet("favorites", setOf()) ?: setOf()
-        val favs = apps.filter { favSet.contains(it.packageName) }.ifEmpty {
+        favoritesRow.removeAllViews(); appsGrid.removeAllViews()
+        val saved = prefs.getStringSet("favorites", emptySet()) ?: emptySet()
+        val favs = apps.filter { saved.contains(it.packageName) }.ifEmpty {
             apps.filter { isSuggested(it.packageName) }.take(6)
         }
-        favs.take(6).forEach {
-            favoritesRow.addView(appTile(it), LinearLayout.LayoutParams(dp(112), dp(116)))
-        }
+        favs.take(8).forEach { favoritesRow.addView(appTile(it, true), LinearLayout.LayoutParams(dp(132), dp(142))) }
         if (favoritesRow.childCount == 0) {
-            val empty = TextView(this).apply {
-                text = "اضغط مطولاً على تطبيق لإضافته للمفضلة"
-                setTextColor(Color.LTGRAY)
-                textSize = 16f
-            }
-            favoritesRow.addView(empty)
+            favoritesRow.addView(TextView(this).apply {
+                text = "لا توجد مفضلة بعد — افتح كل التطبيقات واضغط مطولاً على أي تطبيق"
+                textSize = 14f; setTextColor(0xffb5c2d9); gravity = Gravity.CENTER_VERTICAL
+            })
         }
         apps.forEach { info ->
-            val tile = appTile(info)
+            val tile = appTile(info, false)
             val lp = GridLayout.LayoutParams().apply {
-                width = dp(142)
-                height = dp(122)
-                setMargins(dp(5), dp(5), dp(5), dp(5))
+                width = dp(150); height = dp(142); setMargins(dp(7), dp(7), dp(7), dp(7))
             }
             appsGrid.addView(tile, lp)
         }
     }
 
-    private fun appTile(info: ApplicationInfo): View {
+    private fun appTile(info: ApplicationInfo, favorite: Boolean): View {
         val tile = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            isFocusable = true
-            isClickable = true
-            setPadding(dp(8), dp(7), dp(8), dp(7))
-            background = rounded(Color.argb(135, 24, 35, 57), dp(18))
-            setOnFocusChangeListener { v, has ->
-                v.animate().scaleX(if (has) 1.08f else 1f).scaleY(if (has) 1.08f else 1f)
-                    .setDuration(150).start()
-                v.alpha = if (has) 1f else .82f
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            isFocusable = true; isClickable = true
+            setPadding(dp(10), dp(10), dp(10), dp(8))
+            background = tileBackground(false)
+            setOnFocusChangeListener { v, focused ->
+                v.animate().scaleX(if (focused) 1.10f else 1f).scaleY(if (focused) 1.10f else 1f)
+                    .alpha(if (focused) 1f else .88f).setDuration(180).start()
+                v.background = tileBackground(focused)
             }
             setOnClickListener { launch(info) }
             setOnLongClickListener {
                 toggleFavorite(info)
-                val isFav = (prefs.getStringSet("favorites", setOf()) ?: setOf()).contains(info.packageName)
-                Toast.makeText(this@MainActivity, if (isFav) "أضيف للمفضلة" else "حذف من المفضلة", Toast.LENGTH_SHORT).show()
-                showHome(showingAll)
-                true
+                Toast.makeText(this@MainActivity,
+                    if ((prefs.getStringSet("favorites", emptySet()) ?: emptySet()).contains(info.packageName)) "أضيف للمفضلة" else "حذف من المفضلة",
+                    Toast.LENGTH_SHORT).show()
+                showHome(showingAll); true
             }
         }
         val icon = ImageView(this).apply {
             setImageDrawable(packageManager.getApplicationIcon(info))
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
-        tile.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
+        tile.addView(icon, LinearLayout.LayoutParams(dp(if (favorite) 68 else 62), dp(if (favorite) 68 else 62)))
         val label = TextView(this).apply {
             text = packageManager.getApplicationLabel(info).toString()
-            textSize = 13f
-            setTextColor(Color.WHITE)
-            gravity = Gravity.CENTER
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(0, dp(8), 0, 0)
+            textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            setPadding(0, dp(10), 0, 0)
         }
         tile.addView(label, LinearLayout.LayoutParams(-1, -2))
         return tile
     }
 
+    private fun tileBackground(focused: Boolean) = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        if (focused) intArrayOf(0xff526f9f.toInt(), 0xff263d68.toInt())
+        else intArrayOf(0xdd1b2944.toInt(), 0xdd111b30.toInt())
+    ).apply {
+        cornerRadius = dp(20).toFloat()
+        setStroke(dp(if (focused) 2 else 1), if (focused) 0xffd8e5ff.toInt() else 0x445c78a8)
+    }
+
     private fun launch(info: ApplicationInfo) {
-        val intent = packageManager.getLaunchIntentForPackage(info.packageName)
-        if (intent != null) try {
-            startActivity(intent)
-        } catch (_: Exception) {
-            Toast.makeText(this, "تعذر فتح التطبيق", Toast.LENGTH_SHORT).show()
+        packageManager.getLaunchIntentForPackage(info.packageName)?.let {
+            try { startActivity(it) } catch (_: Exception) {
+                Toast.makeText(this, "تعذر فتح التطبيق", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
     private fun toggleFavorite(info: ApplicationInfo) {
-        val set = (prefs.getStringSet("favorites", setOf()) ?: setOf()).toMutableSet()
+        val set = (prefs.getStringSet("favorites", emptySet()) ?: emptySet()).toMutableSet()
         if (!set.add(info.packageName)) set.remove(info.packageName)
         prefs.edit().putStringSet("favorites", set).apply()
     }
 
     private fun showSettings() {
-        val options = arrayOf(
-            "الخلفية: نجوم وسماء", "الخلفية: مجرة", "الخلفية: أزرق ليلي",
-            "الخلفية: تلقائية حسب الوقت", "الأنيميشن: تكبير ناعم", "الأنيميشن: تلاشي", "الأنيميشن: انزلاق"
-        )
-        AlertDialog.Builder(this).setTitle("إعدادات FATEH TV")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> prefs.edit().putString("wallpaper", "stars").apply()
-                    1 -> prefs.edit().putString("wallpaper", "galaxy").apply()
-                    2 -> prefs.edit().putString("wallpaper", "blue").apply()
-                    3 -> prefs.edit().putString("wallpaper", "auto").apply()
-                    4 -> prefs.edit().putString("animation", "zoom").apply()
-                    5 -> prefs.edit().putString("animation", "fade").apply()
-                    6 -> prefs.edit().putString("animation", "slide").apply()
-                }
-                starField.invalidate()
-                Toast.makeText(this, "تم حفظ الاختيار", Toast.LENGTH_SHORT).show()
-            }.setNegativeButton("إغلاق", null).show()
+        val items = arrayOf("الخلفية: نجوم وسماء", "الخلفية: مجرة بنفسجية", "الخلفية: أزرق ليلي",
+            "الخلفية: تلقائية حسب الوقت", "الحركة: تكبير ناعم", "الحركة: تلاشي", "الحركة: انزلاق")
+        AlertDialog.Builder(this).setTitle("تخصيص FATEH TV").setItems(items) { _, i ->
+            when (i) {
+                0 -> prefs.edit().putString("wallpaper", "stars").apply()
+                1 -> prefs.edit().putString("wallpaper", "galaxy").apply()
+                2 -> prefs.edit().putString("wallpaper", "blue").apply()
+                3 -> prefs.edit().putString("wallpaper", "auto").apply()
+                4 -> prefs.edit().putString("animation", "zoom").apply()
+                5 -> prefs.edit().putString("animation", "fade").apply()
+                6 -> prefs.edit().putString("animation", "slide").apply()
+            }
+            starField.invalidate()
+        }.setNegativeButton("إغلاق", null).show()
     }
 
-    private fun applyEntryAnimation(view: View) {
-        when (prefs.getString("animation", "zoom")) {
-            "fade" -> {
-                view.alpha = 0f
-                view.animate().alpha(1f).setDuration(450).start()
-            }
-            "slide" -> {
-                view.translationY = dp(45).toFloat()
-                view.alpha = 0f
-                view.animate().translationY(0f).alpha(1f).setDuration(420).start()
-            }
-            else -> {
-                view.scaleX = .94f
-                view.scaleY = .94f
-                view.alpha = 0f
-                view.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(420).start()
-            }
-        }
+    private fun animateIn(v: View) {
+        v.alpha = 0f; v.translationY = dp(18).toFloat()
+        v.animate().alpha(1f).translationY(0f).setDuration(420).start()
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (!showingHome) {
-            showHome(false)
-            return true
-        }
-        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && !showingAll) {
-            showHome(true)
-            return true
-        }
-        if (keyCode == KeyEvent.KEYCODE_BACK && showingAll) {
-            showHome(false)
-            return true
-        }
-        if (keyCode == KeyEvent.KEYCODE_MENU) {
-            showSettings()
-            return true
-        }
+        if (!showingHome) { showHome(false); return true }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && !showingAll) { showHome(true); return true }
+        if (keyCode == KeyEvent.KEYCODE_BACK && showingAll) { showHome(false); return true }
+        if (keyCode == KeyEvent.KEYCODE_MENU) { showSettings(); return true }
         return super.onKeyDown(keyCode, event)
     }
 
-    private fun loadApps(): List<ApplicationInfo> {
-        return packageManager.getInstalledApplications(0)
-            .filter { packageManager.getLaunchIntentForPackage(it.packageName) != null }
-            .filter { it.packageName != packageName }
-            .sortedBy { packageManager.getApplicationLabel(it).toString().lowercase(Locale.getDefault()) }
-    }
+    private fun loadApps(): List<ApplicationInfo> = packageManager.getInstalledApplications(0)
+        .filter { packageManager.getLaunchIntentForPackage(it.packageName) != null }
+        .filter { it.packageName != packageName }
+        .sortedBy { packageManager.getApplicationLabel(it).toString().lowercase(Locale.getDefault()) }
 
-    private fun isSuggested(pkg: String) = pkg.contains("youtube") || pkg.contains("netflix") ||
-            pkg.contains("iptv") || pkg.contains("prince") || pkg.contains("drive_hunter")
+    private fun isSuggested(p: String) = p.contains("youtube") || p.contains("netflix") ||
+        p.contains("iptv") || p.contains("prince") || p.contains("drive_hunter")
 
-    private fun makeTextButton(text: String, size: Int) = TextView(this).apply {
-        this.text = text
-        textSize = size.toFloat()
-        setTextColor(Color.WHITE)
-        gravity = Gravity.CENTER
-        isFocusable = true
-        isClickable = true
-        background = rounded(Color.argb(110, 35, 48, 75), dp(14))
-        setOnFocusChangeListener { v, f -> v.alpha = if (f) 1f else .75f }
-    }
-
-    private fun rounded(color: Int, radius: Int) = android.graphics.drawable.GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = radius.toFloat()
-        setStroke(dp(1), Color.argb(45, 210, 225, 255))
+    private fun actionButton(label: String) = TextView(this).apply {
+        text = label; textSize = 15f; gravity = Gravity.CENTER
+        setTextColor(Color.WHITE); isFocusable = true; isClickable = true
+        background = GradientDrawable().apply {
+            setColor(0x553f5b86); cornerRadius = dp(14).toFloat()
+            setStroke(dp(1), 0x557d9acb)
+        }
+        setOnFocusChangeListener { v, f ->
+            v.animate().scaleX(if (f) 1.06f else 1f).scaleY(if (f) 1.06f else 1f).setDuration(140).start()
+        }
     }
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     inner class StarFieldView(context: android.content.Context) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val stars = List(150) {
-            Triple(
-                Random(it).nextFloat(),
-                Random(it + 90).nextFloat(),
-                Random(it + 10).nextFloat() * 2.2f + .5f
-            )
-        }
-
+        private val stars = List(130) { Triple(Random(it).nextFloat(), Random(it + 90).nextFloat(), Random(it + 10).nextFloat() * 1.8f + .4f) }
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val mode = prefs.getString("wallpaper", "auto")
-            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-            val autoColor = if (hour in 6..17) Color.rgb(10, 29, 55) else Color.rgb(2, 5, 17)
+            val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
             val base = when (mode) {
-                "blue" -> Color.rgb(7, 22, 48)
-                "galaxy" -> Color.rgb(22, 9, 43)
-                "stars" -> Color.rgb(2, 5, 17)
-                else -> autoColor
+                "blue" -> 0xff071630.toInt()
+                "galaxy" -> 0xff120b27.toInt()
+                "stars" -> 0xff050914.toInt()
+                else -> if (h in 6..17) 0xff0d1e39.toInt() else 0xff030713.toInt()
             }
             canvas.drawColor(base)
-            if (mode == "galaxy") {
-                paint.shader = RadialGradient(
-                    width * .72f, height * .38f, width * .7f,
-                    intArrayOf(Color.argb(100, 85, 55, 160), Color.TRANSPARENT),
-                    null, Shader.TileMode.CLAMP
-                )
-                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
-                paint.shader = null
+            paint.shader = RadialGradient(width * .72f, height * .35f, width * .72f,
+                intArrayOf(if (mode == "galaxy") 0x664e3c91 else 0x443b6095, Color.TRANSPARENT),
+                null, Shader.TileMode.CLAMP)
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint); paint.shader = null
+            val phase = android.os.SystemClock.uptimeMillis() / 650.0
+            stars.forEachIndexed { i, s ->
+                val glow = (kotlin.math.sin(phase + i * 1.7) + 1) / 2
+                paint.color = if (i % 12 == 0) 0xffc8dcff.toInt() else Color.WHITE
+                paint.alpha = (30 + glow * 130).toInt()
+                canvas.drawCircle(s.first * width, s.second * height, s.third * (1 + glow * .5).toFloat(), paint)
             }
-            val phase = android.os.SystemClock.uptimeMillis() / 520.0
-            stars.forEachIndexed { i, star ->
-                val wave = (kotlin.math.sin(phase + i * 1.73) + 1.0) / 2.0
-                paint.color = if (i % 13 == 0) Color.rgb(180, 205, 255) else Color.WHITE
-                paint.alpha = (35 + wave * 175).toInt()
-                val pulse = if (i % 9 == 0) 1.0 + wave * 0.65 else 1.0
-                canvas.drawCircle(
-                    star.first * width, star.second * height,
-                    (star.third * pulse).toFloat(), paint
-                )
-            }
-            postInvalidateDelayed(110)
+            postInvalidateDelayed(150)
         }
     }
 }
