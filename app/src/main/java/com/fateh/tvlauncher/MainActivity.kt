@@ -96,11 +96,11 @@ class MainActivity : Activity() {
         }
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         buildHeader()
-        if (!all) buildHero()
         val title = TextView(this).apply {
             text = if (all) "التطبيقات" else "تطبيقاتك المفضلة"
-            textSize = 23f; typeface = Typeface.create("sans-serif-medium", 0)
-            setTextColor(Color.WHITE); setPadding(0, dp(if (compact) 7 else 12), 0, dp(if (compact) 5 else 8))
+            textSize = if (compact) 21f else 24f
+            typeface = Typeface.create("sans-serif-medium", 0)
+            setTextColor(Color.WHITE); setPadding(0, dp(if (compact) 22 else 34), 0, dp(if (compact) 10 else 16))
         }
         content.addView(title)
         favoritesRow = LinearLayout(this).apply {
@@ -112,7 +112,7 @@ class MainActivity : Activity() {
             clipChildren = false; clipToPadding = false
             addView(favoritesRow)
         }
-        content.addView(favScroll, LinearLayout.LayoutParams(-1, dp(if (compact) 124 else 154)))
+        content.addView(favScroll, LinearLayout.LayoutParams(-1, dp(if (compact) 158 else 190)))
         val actions = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; orientation = LinearLayout.HORIZONTAL }
         val allButton = actionButton(if (all) "⌂  الرئيسية" else "⌄  عرض كل التطبيقات")
         allButton.setOnClickListener { showHome(!all) }
@@ -122,7 +122,7 @@ class MainActivity : Activity() {
             textSize = 12f; setTextColor(0xff91a0bd.toInt())
         }
         actions.addView(hint)
-        content.addView(actions, LinearLayout.LayoutParams(-1, dp(if (compact) 38 else 44)))
+        content.addView(actions, LinearLayout.LayoutParams(-1, dp(if (compact) 42 else 50)))
         appsGrid = GridLayout(this).apply {
             columnCount = 6; visibility = if (all) View.VISIBLE else View.GONE
         }
@@ -139,21 +139,21 @@ class MainActivity : Activity() {
             text = "✦  FATEH TV"; textSize = 19f; letterSpacing = .08f
             typeface = Typeface.create("sans-serif-medium", 0); setTextColor(Color.WHITE)
         }
-        bar.addView(logo, LinearLayout.LayoutParams(0, dp(44), 1.4f))
+        bar.addView(logo, LinearLayout.LayoutParams(0, dp(52), 1.4f))
         val status = TextView(this).apply {
             text = "الرئيسية     •     الأفلام والتطبيقات"
             textSize = 13f; gravity = Gravity.CENTER; setTextColor(0xffaab8d2.toInt())
         }
-        bar.addView(status, LinearLayout.LayoutParams(0, dp(44), 2f))
+        bar.addView(status, LinearLayout.LayoutParams(0, dp(52), 2f))
         val settings = actionButton("⚙")
         settings.setOnClickListener { showSettings() }
-        bar.addView(settings, LinearLayout.LayoutParams(dp(48), dp(44)))
+        bar.addView(settings, LinearLayout.LayoutParams(dp(52), dp(48)))
         homeClock = TextView(this).apply {
             text = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
             textSize = 22f; gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
             setTextColor(Color.WHITE); setPadding(dp(22), 0, 0, 0)
         }
-        bar.addView(homeClock, LinearLayout.LayoutParams(dp(90), dp(44)))
+        bar.addView(homeClock, LinearLayout.LayoutParams(dp(100), dp(48)))
         content.addView(bar)
     }
 
@@ -191,7 +191,7 @@ class MainActivity : Activity() {
             apps.filter { isSuggested(it.packageName) }.take(6)
         }
         val compact = resources.configuration.screenHeightDp <= 500
-        favs.take(8).forEach { favoritesRow.addView(appTile(it, true), LinearLayout.LayoutParams(dp(if (compact) 116 else 132), dp(if (compact) 112 else 142))) }
+        favs.take(8).forEach { favoritesRow.addView(appTile(it, true), LinearLayout.LayoutParams(dp(if (compact) 148 else 172), dp(if (compact) 148 else 176))) }
         if (favoritesRow.childCount == 0) {
             favoritesRow.addView(TextView(this).apply {
                 text = "لا توجد مفضلة بعد — افتح كل التطبيقات واضغط مطولاً على أي تطبيق"
@@ -211,7 +211,7 @@ class MainActivity : Activity() {
         val tile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             isFocusable = true; isClickable = true
-            setPadding(dp(10), dp(8), dp(10), dp(6))
+            setPadding(dp(if (favorite) 14 else 10), dp(if (favorite) 12 else 8), dp(if (favorite) 14 else 10), dp(8))
             background = tileBackground(false)
             setOnFocusChangeListener { v, focused ->
                 v.animate().scaleX(if (focused) 1.10f else 1f).scaleY(if (focused) 1.10f else 1f)
@@ -232,13 +232,13 @@ class MainActivity : Activity() {
             scaleType = ImageView.ScaleType.FIT_CENTER
         }
         val compact = resources.configuration.screenHeightDp <= 500
-        val iconSize = if (favorite) { if (compact) 58 else 68 } else 62
+        val iconSize = if (favorite) { if (compact) 82 else 96 } else 62
         tile.addView(icon, LinearLayout.LayoutParams(dp(iconSize), dp(iconSize)))
         val label = TextView(this).apply {
             text = packageManager.getApplicationLabel(info).toString()
             textSize = 13f; setTextColor(Color.WHITE); gravity = Gravity.CENTER
             maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            setPadding(0, dp(if (compact) 6 else 10), 0, 0)
+            setPadding(0, dp(if (favorite) 10 else if (compact) 6 else 10), 0, 0)
         }
         tile.addView(label, LinearLayout.LayoutParams(-1, -2))
         return tile
@@ -309,7 +309,7 @@ class MainActivity : Activity() {
         text = label; textSize = 15f; gravity = Gravity.CENTER
         setTextColor(Color.WHITE); isFocusable = true; isClickable = true
         background = GradientDrawable().apply {
-            setColor(0x553f5b86); cornerRadius = dp(14).toFloat()
+            setColor(0x333c4b67); cornerRadius = dp(18).toFloat()
             setStroke(dp(1), 0x557d9acb)
         }
         setOnFocusChangeListener { v, f ->
