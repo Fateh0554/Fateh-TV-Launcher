@@ -68,13 +68,13 @@ class MainActivity : Activity() {
         }
         val date = TextView(this).apply {
             text = SimpleDateFormat("EEEE، d MMMM", Locale("ar")).format(Date())
-            textSize = 16f; gravity = Gravity.CENTER; setTextColor(0xff9eacc8)
+            textSize = 16f; gravity = Gravity.CENTER; setTextColor(0xff9eacc8.toInt())
         }
         panel.addView(time); panel.addView(date)
         val hint = TextView(this).apply {
             text = "F A T E H   T V     •     اضغط أي زر للبدء"
             textSize = 12f; letterSpacing = .08f; gravity = Gravity.CENTER
-            setTextColor(0xff8da8d8); setPadding(0, dp(34), 0, 0)
+            setTextColor(0xff8da8d8.toInt()); setPadding(0, dp(34), 0, 0)
         }
         panel.addView(hint)
         content = panel
@@ -113,7 +113,7 @@ class MainActivity : Activity() {
         actions.addView(allButton, LinearLayout.LayoutParams(-2, dp(44)))
         val hint = TextView(this).apply {
             text = "  اضغط مطولاً على التطبيق لإضافته أو إزالته من المفضلة"
-            textSize = 12f; setTextColor(0xff91a0bd)
+            textSize = 12f; setTextColor(0xff91a0bd.toInt())
         }
         actions.addView(hint)
         content.addView(actions)
@@ -136,7 +136,7 @@ class MainActivity : Activity() {
         bar.addView(logo, LinearLayout.LayoutParams(0, dp(44), 1.4f))
         val status = TextView(this).apply {
             text = "الرئيسية     •     الأفلام والتطبيقات"
-            textSize = 13f; gravity = Gravity.CENTER; setTextColor(0xffaab8d2)
+            textSize = 13f; gravity = Gravity.CENTER; setTextColor(0xffaab8d2.toInt())
         }
         bar.addView(status, LinearLayout.LayoutParams(0, dp(44), 2f))
         val settings = actionButton("⚙")
@@ -157,9 +157,9 @@ class MainActivity : Activity() {
                 intArrayOf(0xff263d68.toInt(), 0xff111d38.toInt(), 0xff101326.toInt())).apply { cornerRadius = dp(26).toFloat() }
             setPadding(dp(30), dp(20), dp(30), dp(20))
         }
-        val text = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+        val textColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
         val eyebrow = TextView(this).apply {
-            text = "مساحتك الترفيهية"; textSize = 13f; setTextColor(0xffb9c9ee)
+            text = "مساحتك الترفيهية"; textSize = 13f; setTextColor(0xffb9c9ee.toInt())
         }
         val headline = TextView(this).apply {
             text = "كل ما تحب… في مكان واحد"; textSize = 29f
@@ -168,10 +168,10 @@ class MainActivity : Activity() {
         }
         val sub = TextView(this).apply {
             text = "اختر تطبيقاً للانطلاق واستمتع بتجربة مشاهدة أجمل"
-            textSize = 14f; setTextColor(0xffc1cbe0)
+            textSize = 14f; setTextColor(0xffc1cbe0.toInt())
         }
-        text.addView(eyebrow); text.addView(headline); text.addView(sub)
-        hero.addView(text, FrameLayout.LayoutParams(-1, -1))
+        textColumn.addView(eyebrow); textColumn.addView(headline); textColumn.addView(sub)
+        hero.addView(textColumn, FrameLayout.LayoutParams(-1, -1))
         val lp = LinearLayout.LayoutParams(-1, dp(154)); lp.setMargins(0, dp(16), 0, dp(3))
         content.addView(hero, lp)
     }
@@ -186,7 +186,7 @@ class MainActivity : Activity() {
         if (favoritesRow.childCount == 0) {
             favoritesRow.addView(TextView(this).apply {
                 text = "لا توجد مفضلة بعد — افتح كل التطبيقات واضغط مطولاً على أي تطبيق"
-                textSize = 14f; setTextColor(0xffb5c2d9); gravity = Gravity.CENTER_VERTICAL
+                textSize = 14f; setTextColor(0xffb5c2d9.toInt()); gravity = Gravity.CENTER_VERTICAL
             })
         }
         apps.forEach { info ->
